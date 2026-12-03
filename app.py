@@ -36,7 +36,7 @@ DATASET_PATH = Path("data/HHS_Unaccompanied_Alien_Children_Program.csv")
 
 
 def apply_signal_flow_style() -> None:
-    """Apply the approved Signal & Flow visual system without changing data logic."""
+    """Apply Signal & Flow motion while Streamlit owns the active color theme."""
     st.markdown(
         """
         <style>
@@ -52,18 +52,9 @@ def apply_signal_flow_style() -> None:
             0% { background-position: 200% 0; }
             100% { background-position: -200% 0; }
         }
-        [data-testid="stAppViewContainer"] {
-            background:
-                radial-gradient(circle at 72% -8%, rgba(79, 124, 255, 0.16), transparent 28rem),
-                radial-gradient(circle at 100% 24%, rgba(139, 92, 246, 0.10), transparent 24rem),
-                #0B1020;
-        }
-        [data-testid="stSidebar"] { background: #0D1426; }
         [data-testid="stSidebar"] [data-testid="stVerticalBlock"] > div { animation: signal-rise 360ms ease both; }
         [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > div { animation: signal-rise 420ms ease both; }
         [data-testid="stMetric"] {
-            background: linear-gradient(145deg, rgba(27, 40, 70, 0.92), rgba(18, 26, 45, 0.92));
-            border: 1px solid #2C3B5E;
             border-top: 2px solid #4F7CFF;
             border-radius: 14px;
             padding: 1rem;
@@ -72,11 +63,11 @@ def apply_signal_flow_style() -> None:
         }
         [data-testid="stMetric"]:hover {
             transform: translateY(-3px);
-            border-color: #668CFF;
+            border-color: #4F7CFF;
             box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
         }
         [data-testid="stMetricValue"] { letter-spacing: -0.035em; }
-        [data-testid="stMetricLabel"] { color: #B8C4E0; font-weight: 600; }
+        [data-testid="stMetricLabel"] { font-weight: 600; }
         [data-testid="stButton"] > button, [data-testid="stDownloadButton"] > button {
             transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
         }
@@ -87,14 +78,12 @@ def apply_signal_flow_style() -> None:
         [data-testid="stDownloadButton"] > button { animation: signal-pulse 2.8s ease-in-out infinite; }
         [data-testid="stAlert"] { border-radius: 12px; }
         [data-testid="stDataFrame"], [data-testid="stPlotlyChart"] {
-            border: 1px solid #26324C;
             border-radius: 14px;
             overflow: hidden;
-            background: rgba(18, 26, 45, 0.52);
         }
         [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { min-width: 0; }
         .signal-kicker {
-            color: #9CB6FF;
+            color: #4F7CFF;
             font-size: 0.76rem;
             font-weight: 700;
             letter-spacing: 0.13em;
@@ -102,28 +91,26 @@ def apply_signal_flow_style() -> None:
             text-transform: uppercase;
         }
         .signal-header {
-            background: linear-gradient(105deg, rgba(31, 49, 88, 0.72), rgba(18, 26, 45, 0.45));
             border: 1px solid rgba(79, 124, 255, 0.28);
             border-radius: 16px;
             margin: 0.35rem 0 1.2rem;
             padding: 1.15rem 1.25rem;
         }
-        .signal-header h1 { color: #F4F7FF; font-size: clamp(1.65rem, 3vw, 2.35rem); letter-spacing: -0.045em; margin: 0; }
-        .signal-header p { color: #B8C4E0; margin: 0.35rem 0 0; }
+        .signal-header h1 { font-size: clamp(1.65rem, 3vw, 2.35rem); letter-spacing: -0.045em; margin: 0; }
+        .signal-header p { margin: 0.35rem 0 0; }
         .filter-chip-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0 0 1rem; }
         .filter-chip {
-            background: rgba(79, 124, 255, 0.12);
-            border: 1px solid rgba(112, 143, 255, 0.34);
+            background: rgba(79, 124, 255, 0.10);
+            border: 1px solid rgba(79, 124, 255, 0.34);
             border-radius: 999px;
-            color: #C9D6FF;
             font-size: 0.78rem;
             padding: 0.34rem 0.62rem;
         }
-        .filter-chip b { color: #F4F7FF; }
+        .filter-chip b { font-weight: 700; }
         .signal-skeleton { display: grid; gap: 0.7rem; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0.75rem 0 1.2rem; }
         .signal-skeleton div {
             animation: signal-shimmer 1.45s linear infinite;
-            background: linear-gradient(90deg, rgba(36, 50, 83, 0.72) 25%, rgba(65, 86, 137, 0.72) 50%, rgba(36, 50, 83, 0.72) 75%);
+            background: linear-gradient(90deg, rgba(79, 124, 255, 0.10) 25%, rgba(79, 124, 255, 0.26) 50%, rgba(79, 124, 255, 0.10) 75%);
             background-size: 200% 100%; border-radius: 14px; height: 7.3rem;
         }
         @media (max-width: 900px) {
@@ -181,6 +168,8 @@ st.info(
 )
 
 with st.sidebar:
+    st.subheader("Appearance", icon=":material/contrast:")
+    st.caption("Choose **Light**, **Dark**, or **System** from the app menu (⋮) → **Settings** → **Theme**. Your browser remembers the choice.")
     st.header("Filter scope", icon=":material/tune:")
     st.caption("Every chart, KPI, flag, and download updates from these controls.")
     selected_dates = st.date_input(

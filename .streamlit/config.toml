@@ -1,10 +1,5 @@
 [theme]
 base = "dark"
-primaryColor = "#4F7CFF"
-backgroundColor = "#0B1020"
-secondaryBackgroundColor = "#121A2D"
-textColor = "#F4F7FF"
-borderColor = "#2C3B5E"
 font = "sans-serif"
 baseRadius = "0.5rem"
 buttonRadius = "0.5rem"
@@ -12,9 +7,33 @@ showWidgetBorder = true
 showSidebarBorder = true
 paddingTop = "1rem"
 paddingBottom = "2rem"
+
+[theme.light]
+primaryColor = "#315FD6"
+backgroundColor = "#F7F9FE"
+secondaryBackgroundColor = "#EEF2FA"
+textColor = "#172033"
+borderColor = "#CBD5E7"
+chartCategoricalColors = ["#315FD6", "#07866B", "#7956D7", "#C76A00", "#C84663"]
+
+[theme.dark]
+primaryColor = "#4F7CFF"
+backgroundColor = "#0B1020"
+secondaryBackgroundColor = "#121A2D"
+textColor = "#F4F7FF"
+borderColor = "#2C3B5E"
 chartCategoricalColors = ["#4F7CFF", "#10B981", "#A78BFA", "#F59E0B", "#FB7185"]
 
-[theme.sidebar]
+[theme.light.sidebar]
+backgroundColor = "#F0F4FC"
+secondaryBackgroundColor = "#E4EBF8"
+textColor = "#172033"
+borderColor = "#C5D1E4"
+primaryColor = "#315FD6"
+paddingTop = "1rem"
+paddingBottom = "1rem"
+
+[theme.dark.sidebar]
 backgroundColor = "#0D1426"
 secondaryBackgroundColor = "#121A2D"
 textColor = "#F4F7FF"
