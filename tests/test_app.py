@@ -15,9 +15,9 @@ class DashboardAppTests(unittest.TestCase):
         app_path = Path(__file__).resolve().parent.parent / "app.py"
         app = AppTest.from_file(app_path).run(timeout=15)
         self.assertFalse(app.exception)
-        self.assertEqual(app.title[0].value, "Care Transition Efficiency & Placement Outcome Analytics")
-        self.assertEqual(len(app.metric), 8)
-        self.assertEqual(len(app.plotly_chart), 4)
+        self.assertIn("Care transition efficiency", app.markdown[1].value)
+        self.assertEqual(len(app.metric), 12)
+        self.assertEqual(len(app.plotly_chart), 6)
 
         app.date_input[0].set_value((date(2025, 12, 15), date(2025, 12, 21))).run(timeout=15)
         self.assertFalse(app.exception)
