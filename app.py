@@ -5,10 +5,14 @@ from pathlib import Path
 import streamlit as st
 
 from src.charts import (
+    create_backlog_balance_chart,
     create_capacity_chart,
+    create_day_type_chart,
     create_monthly_capacity_chart,
     create_monthly_flow_chart,
+    create_outcome_trend_chart,
     create_pipeline_flow_chart,
+    create_ratio_proxy_chart,
     create_rolling_capacity_chart,
     create_rolling_flow_chart,
 )
@@ -18,10 +22,13 @@ from src.metrics import (
     AttentionThresholds,
     add_attention_flags,
     add_derived_metrics,
+    build_day_type_summary,
     build_monthly_summary,
     calculate_default_thresholds,
     calculate_overview_metrics,
+    calculate_process_metrics,
     filter_by_date,
+    find_low_transfer_streaks,
 )
 
 
@@ -212,6 +219,9 @@ thresholds = AttentionThresholds(
 flagged_data = add_attention_flags(filtered_data, thresholds)
 overview = calculate_overview_metrics(flagged_data)
 monthly_data = build_monthly_summary(flagged_data)
+process_metrics = calculate_process_metrics(flagged_data)
+day_type_data = build_day_type_summary(flagged_data)
+stagnation_periods = find_low_transfer_streaks(flagged_data, thresholds)
 attention_events = flagged_data.loc[flagged_data["Attention flag"]].copy()
 
 st.markdown(
@@ -240,15 +250,60 @@ overview_columns[3].metric("Discharges in period", f"{overview.period_discharges
 overview_columns[4].metric("Avg. daily apprehensions", f"{overview.average_daily_apprehensions:,.1f}", border=True)
 st.caption(f"Latest record within selection: {overview.latest_date:%d %b %Y}")
 
+st.header("Required operational proxy metrics", icon=":material/functions:")
+st.caption(
+    "These company-requested metrics are calculated from aggregate reporting-day counts. "
+    "They are descriptive proxies, not verified child-level transfer speed, placement success, or delay severity."
+)
+process_columns = st.columns(5)
+process_columns[0].metric(
+    "Transfer coverage ratio", f"{process_metrics.transfer_coverage_ratio:.1%}", border=True,
+    help="Total transfers out of CBP divided by total reported CBP custody load for the selected period.",
+)
+process_columns[1].metric(
+    "Discharge coverage ratio", f"{process_metrics.discharge_coverage_ratio:.1%}", border=True,
+    help="Total HHS discharges divided by total reported HHS care load for the selected period.",
+)
+process_columns[2].metric(
+    "Pipeline throughput", f"{process_metrics.pipeline_throughput_ratio:.1%}", border=True,
+    help="Total HHS discharges divided by total apprehensions. This is an aggregate flow ratio, not a matched-child completion rate.",
+)
+process_columns[3].metric(
+    "HHS load change / day", f"{process_metrics.hhs_load_change_per_reporting_day:+.1f}", border=True,
+    help="Change in reported HHS care load from the first to last selected record, divided by reporting-day intervals.",
+)
+process_columns[4].metric(
+    "Discharge output stability", f"{process_metrics.discharge_output_stability_score:.1f}/100", border=True,
+    help="A descriptive score derived from daily discharge-volume variability. It is not a sponsor-placement or reunification-success score.",
+)
+
+analysis_view = st.segmented_control(
+    "Daily analysis view",
+    options=["Flow counts", "Ratio proxies"],
+    default="Flow counts",
+    required=True,
+    key="daily_analysis_view",
+    help="Switch between reported daily counts and same-day aggregate coverage-ratio proxies.",
+)
+
 left, right = st.columns(2)
 with left:
     with st.container(border=True):
-        st.subheader("Daily flow")
-        st.plotly_chart(
-            create_pipeline_flow_chart(filtered_data),
-            width="stretch",
-            alt="Daily apprehensions, transfers out of CBP custody, and HHS discharges over the selected period.",
-        )
+        if analysis_view == "Ratio proxies":
+            st.subheader("Daily flow-coverage proxies")
+            st.plotly_chart(
+                create_ratio_proxy_chart(filtered_data),
+                width="stretch",
+                alt="Same-day aggregate transfer and discharge coverage ratios across the selected reporting period.",
+            )
+            st.caption("Ratios compare reported daily flows with same-day active loads; they do not measure individual transition speed.")
+        else:
+            st.subheader("Daily flow")
+            st.plotly_chart(
+                create_pipeline_flow_chart(filtered_data),
+                width="stretch",
+                alt="Daily apprehensions, transfers out of CBP custody, and HHS discharges over the selected period.",
+            )
 with right:
     with st.container(border=True):
         st.subheader("Daily active care load")
@@ -299,6 +354,79 @@ with right:
             create_monthly_capacity_chart(monthly_data),
             width="stretch",
             alt="Monthly average CBP custody and HHS care loads over the selected period.",
+        )
+
+st.header("Backlog and delay review", icon=":material/pending_actions:")
+st.caption(
+    "The chart compares aggregate monthly inflow and output. A positive inflow-minus-discharge balance is a review signal only; "
+    "it does not identify unresolved children or prove a delay."
+)
+streak_summary = "None"
+if not stagnation_periods.empty:
+    longest_streak = stagnation_periods.iloc[0]
+    streak_summary = f"{int(longest_streak['Consecutive reporting days'])} days"
+backlog_columns = st.columns(3)
+backlog_columns[0].metric(
+    "Selected-period inflow minus output",
+    f"{int(monthly_data['net_flow_balance'].sum()):+,}",
+    border=True,
+    help="Total apprehensions minus total HHS discharges. It is an aggregate balance, not a case backlog count.",
+)
+backlog_columns[1].metric(
+    "Longest low-transfer streak", streak_summary, border=True,
+    help="Consecutive reporting days with transfers at or below the visible low-transfer threshold and positive apprehensions.",
+)
+backlog_columns[2].metric(
+    "Streak review threshold", "3 reporting days", border=True,
+    help="A descriptive review rule used to surface sustained low-transfer patterns.",
+)
+left, right = st.columns(2)
+with left:
+    with st.container(border=True):
+        st.subheader("Monthly inflow, output, and balance")
+        st.plotly_chart(
+            create_backlog_balance_chart(monthly_data),
+            width="stretch",
+            alt="Monthly apprehensions, HHS discharges, and their aggregate balance for operational review.",
+        )
+with right:
+    with st.container(border=True):
+        st.subheader("Sustained low-transfer patterns")
+        if stagnation_periods.empty:
+            st.success("No low-transfer streak of three consecutive reporting days meets the current rule.", icon=":material/check_circle:")
+        else:
+            st.dataframe(
+                stagnation_periods,
+                hide_index=True,
+                width="stretch",
+                alt="Consecutive low-transfer reporting-day patterns for operational review.",
+                column_config={
+                    "Start date": st.column_config.DateColumn(format="DD MMM YYYY"),
+                    "End date": st.column_config.DateColumn(format="DD MMM YYYY"),
+                },
+            )
+        st.caption("A pattern triggers review; it is not evidence of an individual delay, cause, or adverse outcome.")
+
+st.header("Temporal and outcome-pattern analysis", icon=":material/timeline:")
+st.caption(
+    "Weekday/weekend and monthly views compare aggregate reported flows. They do not measure matched-child transition time or verified sponsor-placement success."
+)
+left, right = st.columns(2)
+with left:
+    with st.container(border=True):
+        st.subheader("Weekday versus weekend flow coverage")
+        st.plotly_chart(
+            create_day_type_chart(day_type_data),
+            width="stretch",
+            alt="Average transfer and discharge coverage ratios on weekday and weekend reporting days.",
+        )
+with right:
+    with st.container(border=True):
+        st.subheader("Monthly discharge-output trend")
+        st.plotly_chart(
+            create_outcome_trend_chart(monthly_data),
+            width="stretch",
+            alt="Monthly HHS discharge volumes and month-over-month change over the selected period.",
         )
 
 st.header("Operational attention", icon=":material/notification_important:")

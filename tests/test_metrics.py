@@ -11,12 +11,16 @@ from src.metrics import (
     DISCHARGES,
     HHS_CARE,
     TRANSFERS,
+    AttentionThresholds,
     add_derived_metrics,
     add_attention_flags,
+    build_day_type_summary,
     build_monthly_summary,
     calculate_default_thresholds,
     calculate_overview_metrics,
+    calculate_process_metrics,
     filter_by_date,
+    find_low_transfer_streaks,
 )
 
 
@@ -52,6 +56,8 @@ class MetricTests(unittest.TestCase):
         self.assertEqual(overview.period_transfers, 13)
         self.assertEqual(monthly.loc[0, "apprehensions"], 10)
         self.assertAlmostEqual(monthly.loc[0, "average_hhs_care"], 102.5)
+        self.assertIn("net_flow_balance", monthly.columns)
+        self.assertIn("discharge_mom_change", monthly.columns)
 
     def test_attention_flags_are_rule_based_and_explainable(self) -> None:
         data = sample_data()
@@ -61,3 +67,32 @@ class MetricTests(unittest.TestCase):
         self.assertEqual(len(flagged), 3)
         self.assertTrue(flagged["Attention flag"].any())
         self.assertTrue((flagged.loc[flagged["Attention flag"], "Attention reason"] != "").all())
+
+    def test_process_metrics_and_temporal_summary_are_aggregate_and_deterministic(self) -> None:
+        data = add_derived_metrics(sample_data())
+        metrics = calculate_process_metrics(data)
+        day_type = build_day_type_summary(data)
+
+        self.assertAlmostEqual(metrics.transfer_coverage_ratio, 29 / 60)
+        self.assertAlmostEqual(metrics.discharge_coverage_ratio, 23 / 295)
+        self.assertAlmostEqual(metrics.pipeline_throughput_ratio, 23 / 30)
+        self.assertEqual(metrics.hhs_load_change_per_reporting_day, -5.0)
+        self.assertGreaterEqual(metrics.discharge_output_stability_score, 0.0)
+        self.assertLessEqual(metrics.discharge_output_stability_score, 100.0)
+        self.assertEqual(day_type["Day_type"].tolist(), ["Weekday", "Weekend"])
+
+    def test_low_transfer_streaks_require_consecutive_reporting_days(self) -> None:
+        data = pd.DataFrame(
+            {
+                DATE_COLUMN: pd.to_datetime(["2025-01-01", "2025-01-02", "2025-01-03", "2025-01-05"]),
+                APPREHENSIONS: [10, 10, 10, 10],
+                CBP_CUSTODY: [20, 20, 20, 20],
+                TRANSFERS: [2, 2, 2, 2],
+                HHS_CARE: [100, 100, 100, 100],
+                DISCHARGES: [5, 5, 5, 5],
+            }
+        )
+        streaks = find_low_transfer_streaks(data, AttentionThresholds(100, 100, 2))
+
+        self.assertEqual(len(streaks), 1)
+        self.assertEqual(streaks.loc[0, "Consecutive reporting days"], 3)

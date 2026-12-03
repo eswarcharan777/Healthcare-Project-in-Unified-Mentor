@@ -41,6 +41,21 @@ class AttentionThresholds:
     transfers_low: int
 
 
+@dataclass(frozen=True)
+class ProcessMetrics:
+    """Selected-period, aggregate operational proxy metrics.
+
+    These measures describe same-reporting-day volumes. They are not matched
+    child-level transition times, placement outcomes, or causal delay scores.
+    """
+
+    transfer_coverage_ratio: float
+    discharge_coverage_ratio: float
+    pipeline_throughput_ratio: float
+    hhs_load_change_per_reporting_day: float
+    discharge_output_stability_score: float
+
+
 def add_derived_metrics(data: pd.DataFrame) -> pd.DataFrame:
     """Add clearly labelled, non-causal operational measures.
 
@@ -53,11 +68,55 @@ def add_derived_metrics(data: pd.DataFrame) -> pd.DataFrame:
     prepared["Transfer flow proxy"] = prepared[TRANSFERS].div(
         prepared[APPREHENSIONS].where(prepared[APPREHENSIONS] != 0)
     )
+    prepared["Transfer coverage ratio"] = prepared[TRANSFERS].div(
+        prepared[CBP_CUSTODY].where(prepared[CBP_CUSTODY] != 0)
+    )
+    prepared["Discharge coverage ratio"] = prepared[DISCHARGES].div(
+        prepared[HHS_CARE].where(prepared[HHS_CARE] != 0)
+    )
 
     for column in ROLLING_AVERAGE_COLUMNS:
         prepared[f"{column} (7-day average)"] = prepared[column].rolling(window=7, min_periods=1).mean()
 
     return prepared
+
+
+def calculate_process_metrics(data: pd.DataFrame) -> ProcessMetrics:
+    """Calculate transparent selected-period operational proxy metrics.
+
+    The requested company KPIs are implemented only where aggregate counts can
+    support a descriptive proxy. Ratios use totals for the selected period;
+    the stability score is a bounded transformation of daily discharge-volume
+    variation and is not a sponsor-placement success score.
+    """
+    if data.empty:
+        raise ValueError("No records are available for process metrics.")
+
+    total_cbp_load = float(data[CBP_CUSTODY].sum())
+    total_hhs_load = float(data[HHS_CARE].sum())
+    total_apprehensions = float(data[APPREHENSIONS].sum())
+    total_transfers = float(data[TRANSFERS].sum())
+    total_discharges = float(data[DISCHARGES].sum())
+
+    transfer_coverage = total_transfers / total_cbp_load if total_cbp_load else 0.0
+    discharge_coverage = total_discharges / total_hhs_load if total_hhs_load else 0.0
+    throughput = total_discharges / total_apprehensions if total_apprehensions else 0.0
+
+    reporting_intervals = max(len(data) - 1, 1)
+    hhs_load_change = float(data[HHS_CARE].iloc[-1] - data[HHS_CARE].iloc[0]) / reporting_intervals
+
+    average_discharges = float(data[DISCHARGES].mean())
+    discharge_variation = float(data[DISCHARGES].std(ddof=0))
+    coefficient_of_variation = discharge_variation / average_discharges if average_discharges else 0.0
+    stability_score = max(0.0, min(100.0, 100.0 * (1.0 - coefficient_of_variation)))
+
+    return ProcessMetrics(
+        transfer_coverage_ratio=transfer_coverage,
+        discharge_coverage_ratio=discharge_coverage,
+        pipeline_throughput_ratio=throughput,
+        hhs_load_change_per_reporting_day=hhs_load_change,
+        discharge_output_stability_score=stability_score,
+    )
 
 
 def filter_by_date(data: pd.DataFrame, start_date: date, end_date: date) -> pd.DataFrame:
@@ -104,7 +163,60 @@ def build_monthly_summary(data: pd.DataFrame) -> pd.DataFrame:
             average_hhs_care=(HHS_CARE, "mean"),
         )
     )
+    monthly["net_flow_balance"] = monthly["apprehensions"] - monthly["discharges"]
+    monthly["discharge_mom_change"] = monthly["discharges"].pct_change()
     return monthly
+
+
+def build_day_type_summary(data: pd.DataFrame) -> pd.DataFrame:
+    """Compare reported aggregate flow coverage on weekdays and weekends."""
+    if data.empty:
+        return pd.DataFrame()
+
+    summary = data.assign(
+        Day_type=data[DATE_COLUMN].dt.dayofweek.map(lambda value: "Weekend" if value >= 5 else "Weekday")
+    ).groupby("Day_type", as_index=False).agg(
+        reporting_days=(DATE_COLUMN, "count"),
+        average_transfer_coverage=("Transfer coverage ratio", "mean"),
+        average_discharge_coverage=("Discharge coverage ratio", "mean"),
+        average_transfers=(TRANSFERS, "mean"),
+        average_discharges=(DISCHARGES, "mean"),
+    )
+    return summary.set_index("Day_type").reindex(["Weekday", "Weekend"]).reset_index()
+
+
+def find_low_transfer_streaks(
+    data: pd.DataFrame, thresholds: AttentionThresholds, minimum_days: int = 3
+) -> pd.DataFrame:
+    """Find consecutive reporting-day low-transfer patterns for review.
+
+    A streak requires positive reported apprehensions and transfers at or below
+    the user-visible low-transfer threshold. It is a review pattern, not proof
+    of a child-level delay or unresolved case backlog.
+    """
+    if minimum_days < 2:
+        raise ValueError("minimum_days must be at least 2.")
+
+    candidates = data.loc[
+        (data[APPREHENSIONS] > 0) & (data[TRANSFERS] <= thresholds.transfers_low),
+        [DATE_COLUMN, TRANSFERS],
+    ].sort_values(DATE_COLUMN).copy()
+    if candidates.empty:
+        return pd.DataFrame(columns=["Start date", "End date", "Consecutive reporting days", "Maximum transfers"])
+
+    candidates["new_streak"] = candidates[DATE_COLUMN].diff().dt.days.ne(1)
+    candidates["streak_id"] = candidates["new_streak"].cumsum()
+    streaks = candidates.groupby("streak_id", as_index=False).agg(
+        **{
+            "Start date": (DATE_COLUMN, "min"),
+            "End date": (DATE_COLUMN, "max"),
+            "Consecutive reporting days": (DATE_COLUMN, "count"),
+            "Maximum transfers": (TRANSFERS, "max"),
+        }
+    )
+    return streaks.loc[streaks["Consecutive reporting days"] >= minimum_days].sort_values(
+        ["Consecutive reporting days", "End date"], ascending=[False, False]
+    ).reset_index(drop=True)
 
 
 def calculate_default_thresholds(data: pd.DataFrame) -> AttentionThresholds:
