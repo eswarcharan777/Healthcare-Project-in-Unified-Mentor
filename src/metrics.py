@@ -214,9 +214,10 @@ def find_low_transfer_streaks(
             "Maximum transfers": (TRANSFERS, "max"),
         }
     )
-    return streaks.loc[streaks["Consecutive reporting days"] >= minimum_days].sort_values(
+    review_streaks = streaks.loc[streaks["Consecutive reporting days"] >= minimum_days].sort_values(
         ["Consecutive reporting days", "End date"], ascending=[False, False]
     ).reset_index(drop=True)
+    return review_streaks.drop(columns="streak_id")
 
 
 def calculate_default_thresholds(data: pd.DataFrame) -> AttentionThresholds:
