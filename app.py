@@ -86,22 +86,6 @@ def apply_signal_flow_style() -> None:
             background: rgba(18, 26, 45, 0.52);
         }
         [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { min-width: 0; }
-        .signal-topbar {
-            align-items: center;
-            backdrop-filter: blur(12px);
-            background: rgba(13, 20, 38, 0.84);
-            border: 1px solid rgba(79, 124, 255, 0.20);
-            border-radius: 14px;
-            display: flex;
-            gap: 1rem;
-            justify-content: space-between;
-            margin: 0.25rem 0 0.9rem;
-            padding: 0.68rem 0.9rem;
-        }
-        .signal-brand { color: #F4F7FF; font-weight: 750; letter-spacing: -0.01em; }
-        .signal-brand span { color: #8EA9FF; }
-        .signal-nav { color: #AAB8D8; font-size: 0.85rem; }
-        .signal-nav strong { color: #F4F7FF; font-weight: 650; }
         .signal-kicker {
             color: #9CB6FF;
             font-size: 0.76rem;
@@ -136,7 +120,6 @@ def apply_signal_flow_style() -> None:
             background-size: 200% 100%; border-radius: 14px; height: 7.3rem;
         }
         @media (max-width: 900px) {
-            .signal-topbar { align-items: flex-start; flex-direction: column; gap: 0.35rem; }
             .signal-skeleton { grid-template-columns: 1fr; }
             [data-testid="stMetric"] { min-height: 104px; }
         }
@@ -156,10 +139,6 @@ st.set_page_config(page_title="Care Transition Analytics", page_icon=":material/
 apply_signal_flow_style()
 st.markdown(
     """
-    <div class="signal-topbar">
-        <div class="signal-brand">Unified Mentor <span>/</span> care transition analytics</div>
-        <div class="signal-nav"><strong>Operations dashboard</strong> &nbsp;·&nbsp; Aggregate monitoring &nbsp;·&nbsp; Transparent review rules</div>
-    </div>
     <div class="signal-kicker">Signal &amp; Flow · child-welfare operations</div>
     <div class="signal-header">
         <h1>Care transition efficiency &amp; placement outcome analytics</h1>
