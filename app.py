@@ -107,6 +107,10 @@ def apply_signal_flow_style() -> None:
             padding: 0.34rem 0.62rem;
         }
         .filter-chip b { font-weight: 700; }
+        .signal-section-divider {
+            border-top: 1px solid rgba(79, 124, 255, 0.30);
+            margin: 2.35rem 0 1.65rem;
+        }
         .signal-skeleton { display: grid; gap: 0.7rem; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0.75rem 0 1.2rem; }
         .signal-skeleton div {
             animation: signal-shimmer 1.45s linear infinite;
@@ -127,6 +131,11 @@ def apply_signal_flow_style() -> None:
 def load_dashboard_data(dataset_path: str):
     """Cache the unchanged CSV while filters remain fast and interactive."""
     return load_care_transition_data(dataset_path)
+
+
+def section_divider() -> None:
+    """Separate major dashboard features with the Signal & Flow divider."""
+    st.markdown('<div class="signal-section-divider" aria-hidden="true"></div>', unsafe_allow_html=True)
 
 
 st.set_page_config(page_title="Care Transition Analytics", page_icon=":material/monitoring:", layout="wide")
@@ -230,6 +239,7 @@ quality_columns[0].metric("Validated records", f"{report.valid_rows:,}", border=
 quality_columns[1].metric("Blank trailing rows removed", f"{report.blank_rows_removed:,}", border=True)
 quality_columns[2].metric("Duplicate dates", f"{report.duplicate_dates:,}", border=True)
 
+section_divider()
 st.header("Selected-period overview", icon=":material/monitoring:")
 overview_columns = st.columns(5)
 overview_columns[0].metric("Latest CBP custody load", f"{overview.latest_cbp_custody:,}", border=True)
@@ -239,6 +249,7 @@ overview_columns[3].metric("Discharges in period", f"{overview.period_discharges
 overview_columns[4].metric("Avg. daily apprehensions", f"{overview.average_daily_apprehensions:,.1f}", border=True)
 st.caption(f"Latest record within selection: {overview.latest_date:%d %b %Y}")
 
+section_divider()
 st.header("Required operational proxy metrics", icon=":material/functions:")
 st.caption(
     "These company-requested metrics are calculated from aggregate reporting-day counts. "
@@ -302,6 +313,7 @@ with right:
             alt="Daily counts of children in CBP custody and HHS care over the selected period.",
         )
 
+section_divider()
 st.header("Pipeline flow analysis", icon=":material/account_tree:")
 st.caption(
     "Use these views to compare aggregate movement through the pipeline. "
@@ -325,6 +337,7 @@ with right:
             alt="Monthly totals for apprehensions, transfers out of CBP custody, and HHS discharges.",
         )
 
+section_divider()
 st.header("Capacity analysis", icon=":material/groups:")
 st.caption("Active-load measures are daily aggregate counts. Monthly charts use average reporting-day load, not a total of daily loads.")
 left, right = st.columns(2)
@@ -345,6 +358,7 @@ with right:
             alt="Monthly average CBP custody and HHS care loads over the selected period.",
         )
 
+section_divider()
 st.header("Backlog and delay review", icon=":material/pending_actions:")
 st.caption(
     "The chart compares aggregate monthly inflow and output. A positive inflow-minus-discharge balance is a review signal only; "
@@ -396,6 +410,7 @@ with right:
             )
         st.caption("A pattern triggers review; it is not evidence of an individual delay, cause, or adverse outcome.")
 
+section_divider()
 st.header("Temporal and outcome-pattern analysis", icon=":material/timeline:")
 st.caption(
     "Weekday/weekend and monthly views compare aggregate reported flows. They do not measure matched-child transition time or verified sponsor-placement success."
@@ -418,6 +433,7 @@ with right:
             alt="Monthly HHS discharge volumes and month-over-month change over the selected period.",
         )
 
+section_divider()
 st.header("Operational attention", icon=":material/notification_important:")
 st.caption(
     "A flag means a reporting day meets one or more visible thresholds. It is a prompt for review, not evidence of a delay, cause, or adverse outcome."
@@ -448,6 +464,7 @@ else:
         alt="Reporting days that meet one or more selected attention thresholds.",
     )
 
+section_divider()
 st.header("Evidence-based observations", icon=":material/lightbulb:")
 insights = build_operational_insights(flagged_data)
 insight_columns = st.columns(2)
