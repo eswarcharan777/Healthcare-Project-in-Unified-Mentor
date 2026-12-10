@@ -8,6 +8,7 @@
 - Methodology and data dictionary.
 - Dashboard user guide and screenshot checklist.
 - Professional Word report, PDF report, and eight-slide presentation.
+- Thirteen genuine evidence screenshots saved and committed in the `screenshots/` folder.
 
 ## Automated verification
 
@@ -45,8 +46,7 @@ Current result: **eight automated data, metric, chart, and insight tests pass**.
 ## Final manual submission actions
 
 1. Confirm the deployed dashboard in a browser and test the Light/Dark/System appearance option.
-2. Capture genuine screenshots using `SCREENSHOT_CHECKLIST.md`.
-3. Upload the GitHub repository URL, deployed dashboard URL, PPT, PDF, and Word report to the submission portal.
-4. Record a short demo only if Unified Mentor specifically requires one.
+2. Upload the GitHub repository URL, deployed dashboard URL, PPT, PDF, Word report, and screenshot evidence to the submission portal.
+3. Record a short demo only if Unified Mentor specifically requires one.
 
 Do not create fake screenshots or claim individual placement/reunification outcomes that the aggregate dataset cannot verify.

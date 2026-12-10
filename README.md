@@ -55,6 +55,7 @@ The source is aggregate daily data, so the dashboard cannot establish individual
 ├── tests/                         # Automated data, metric, chart, and insight checks
 ├── docs/                          # Project documentation package
 ├── deliverables/                  # Word report, PDF report, and presentation
+├── screenshots/                   # 13 captured dashboard and Git evidence images
 ├── requirements.txt               # Pinned dependency ranges
 └── .streamlit/config.toml         # Light/Dark/System theme configuration
 ```
@@ -89,8 +90,9 @@ $env:RUN_STREAMLIT_APPTEST = '1'
 - Executive summary for government stakeholders.
 - Methodology, data dictionary, validation record, user guide, and screenshot checklist.
 - Professional Word report, PDF report, and eight-slide presentation.
+- Thirteen genuine dashboard screenshots: Light/Dark views, feature sections, full-page captures, and Git-push evidence.
 
-Before final portal submission, capture real browser screenshots using the checklist and upload the repository URL, deployed dashboard URL, PPT, PDF, and Word report. Do not fabricate screenshots.
+All required screenshots have been captured and committed in [`screenshots/`](screenshots/). Before final portal submission, upload the repository URL, deployed dashboard URL, PPT, PDF, Word report, and screenshots if the portal requests them.
 
 ## Documentation
 
